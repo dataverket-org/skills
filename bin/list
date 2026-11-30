@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
-# Skills in the repo and their symlink status in each agent folder.
+# Skills in the repo and their symlink status in each agent folder, then the
+# output style, its status in Claude Code's folder and its selection, and the
+# board's MCP entry.
 #
 
 # shellcheck source=bin/functions.sh
@@ -32,6 +34,49 @@ function row()
 	printf ' %s\n' "$(description "$name")"
 }
 
+#
+# Prints one line: the output style, its state, and where it is or goes.
+#
+function style_row()
+{
+	local link="$style_dir/${style##*/}"
+	local state chosen
+
+	case "$(style_status)" in
+		ok)		state="linked" ;;
+		missing)	state="missing; task link adds it" ;;
+		file)		state="a real file; task link leaves it" ;;
+		foreign)
+			state="a link to $(readlink "$link"),"
+			state+=" left alone by task link"
+			;;
+	esac
+
+	# bin/settings --check writes nothing and says the selection in a line.
+	if   ! command -v jq >/dev/null; then chosen="selection unknown, no jq"
+	else chosen="$("${0%/*}/settings" --check 2>&1)"
+	fi
+	echo "output style $link: $state; ${chosen#[>!][>!][>!] }"
+}
+
+#
+# Prints one line: the board's MCP entry at user scope and its state.
+#
+function mcp_row()
+{
+	local config="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
+	local state
+
+	if   ! command -v claude >/dev/null; then state="claude not installed"
+	elif ! command -v jq >/dev/null; then state="unknown, jq not installed"
+	else state="$(jq -r --slurpfile e "$repo/mcp/planboard.json" \
+		'.mcpServers.planboard as $o | if $o == null then "missing"
+		elif $o == $e[0] then "present" else "differs" end' \
+		"$config" 2>/dev/null)" || state="missing, or not JSON"
+	fi
+	echo "mcp entry planboard in $config: $state"
+}
+
 skill_names="$(skills)" ||
 	fail "git cannot list the tracked skills in $repo!"
 
@@ -45,6 +90,10 @@ printf ' %s\n' DESCRIPTION
 for name in $(names | sort -u); do
 	row "$name"
 done
+
+echo
+style_row
+mcp_row
 
 for name in $(untracked); do
 	echo "$name: git does not track its SKILL.md, so task link skips it;" \

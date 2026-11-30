@@ -1,14 +1,19 @@
 # shellcheck shell=bash
 #
-# Shared by bin/list and bin/link. Sourced, never run.
+# Shared by every script in bin/. Sourced, never run.
 #
 # The repo is authoritative: a symlink into it whose skill is gone or not
 # tracked by git is stale.
 # Agents read ~/.claude/skills (Claude Code) and ~/.agents/skills (others).
+# Claude Code alone reads the output style, from ~/.claude/output-styles.
+# Claude Code 2.1.326 lists a style file that is a symlink.
 #
 
 repo="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)" || return $?
-targets=("$HOME/.claude/skills" "$HOME/.agents/skills")
+config_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+targets=("$config_dir/skills" "$HOME/.agents/skills")
+style="$repo/output-styles/dataverket.md"
+style_dir="$config_dir/output-styles"
 
 #
 # Prints a log message.
@@ -139,4 +144,73 @@ function names()
 			esac
 		done
 	done
+}
+
+#
+# Prints the state of the output style in style_dir: ok, missing, foreign or
+# file.
+#
+function style_status()
+{
+	local link="$style_dir/${style##*/}"
+
+	if [[ -L "$link" ]]; then
+		if   [[ "$(readlink "$link")" == "$style" ]]; then echo ok
+		else echo foreign
+		fi
+	elif [[ -e "$link" ]]; then echo file
+	else echo missing
+	fi
+}
+
+#
+# Links the output style into style_dir. A real file and a link to another
+# place are left alone, as is every other file in style_dir.
+#
+function link_style()
+{
+	local link="$style_dir/${style##*/}"
+	local old="$style_dir/planboard.md"
+	local note
+
+	if [[ ! -f "$style" ]]; then
+		error "No output style at $style"
+		return 1
+	fi
+
+	mkdir -p "$style_dir" || return $?
+	case "$(style_status)" in
+		ok)	;;
+		missing)
+			log "link   $link"
+			ln -s "$style" "$link" || return $?
+			;;
+		*)	warn "skip   $link (not our symlink)" ;;
+	esac
+
+	# planboard.md was placed by hand before the style had a repository.
+	if [[ -f "$old" && ! -L "$old" ]]; then
+		note="note   $old is the old hand-placed style and can be"
+		note+=" removed; a checkout whose own settings select"
+		note+=" Planboard keeps it until that key is removed"
+		log "$note"
+	fi
+	return 0
+}
+
+#
+# Tests that every named tool is in PATH, and names the ones that are not.
+#
+function needs()
+{
+	local tool
+	local missing=()
+
+	for tool in "$@"; do
+		command -v "$tool" >/dev/null || missing+=("$tool")
+	done
+	[[ ${#missing[@]} -eq 0 ]] && return
+
+	error "Not in PATH: ${missing[*]}. Install and run again."
+	return 1
 }

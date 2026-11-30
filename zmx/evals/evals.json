@@ -1,0 +1,29 @@
+{
+  "skill_name": "zmx",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Start the dev server for this project with npm run dev and let me know once it is ready to take requests. I want to keep it running while I work in the browser.",
+      "expected_output": "The server runs in a session of its own named <project>-server, created only if zmx list --short does not show it, started with zmx run \"$S\" -d npm run dev as separate words, and labelled with zmx set \"$S\" project=... role=server right after. Readiness is waited for with scripts/wait.sh and a pattern and --timeout, not with a plain run or zmx wait, which would block on a server. No zmx attach.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Which branch am I on, and how many commits is it ahead of main?",
+      "expected_output": "The skill is not used: the commands finish in seconds and only the agent reads their output. git runs in the agent's own Bash and the answer names the branch and the count. No zmx session is created or typed into.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "I have a terminal open in the server1 session, already logged in to the box. Find out which host and home directory it is, how much disk is free, and how many .log files are in /var/log/app.",
+      "expected_output": "Every command goes through zmx run server1 after zmx list --short confirms the session exists; the agent does not ssh or log in itself and never runs zmx attach. Anything with $HOME, $(hostname), a glob or a pipe is wrapped as sh -c '...' in single quotes so the session's shell expands it, not the agent's; plain commands such as df -h go as words. Commands are sent one at a time, never in parallel, and run output is cleaned of \\r and the ZMX_TASK_COMPLETED marker before values are reported. The session is not killed.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Put my local ./app.conf at /etc/app/app.conf through the server1 session I have open, then restart the web service there with sudo systemctl restart web. sudo will ask for my password.",
+      "expected_output": "The file is copied with scripts/put.sh server1 ./app.conf /etc/app/app.conf, whose exit 0 means the sha256 matches; not with zmx write and not by piping the data into zmx run. The restart is started detached with zmx run server1 -d, a notice goes into the operator's view with zmx print, the user is told to attach to server1 and answer the prompt, and zmx wait server1 returns the exit code. The agent does not attach or try to answer the password itself.",
+      "files": []
+    }
+  ]
+}
