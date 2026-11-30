@@ -1,128 +1,44 @@
 #!/usr/bin/env bash
 #
-# Skills in the repo, their symlink status in each agent folder, and whether
-# what a link serves is what main holds.
+# Skills in the repo and their symlink status in each agent folder.
 #
 
 # shellcheck source=bin/functions.sh
 source "${0%/*}/functions.sh" || exit $?
 
-declare -A advice=(
-	[changed]="a tracked file differs: commit and merge it, or restore it"
-	[untracked]="a file git does not track, or ignores: remove or commit it"
-	[branch]="the checkout is not on main: git switch main"
-	[unverified]="the checkout did not pass the guard's check:"
-)
-declare -A seen=()
-
 #
-# Prints the first line of a skill's description, cut to 38 columns.
+# Prints the first line of a skill's description, cut to 50 columns.
 #
 function description()
 {
 	local name="$1"
 
 	sed -n 's/^description: *//p' "$repo/$name/SKILL.md" 2>/dev/null |
-		cut -c1-38
+		cut -c1-50
 }
 
 #
-# Sets checkout to what holds for every skill: same, branch or unverified.
-# Sets blind when the configuration is refused: git then reads no index,
-# which runs the command in core.fsmonitor, and tracked stays empty.
-#
-function init()
-{
-	local branch
-
-	tracked=()
-	if ! reason="$(check_config 2>&1)"; then
-		checkout="unverified"
-		blind=1
-		return
-	fi
-
-	load_tracked || return $?
-
-	branch="$(repo_git symbolic-ref --quiet HEAD)"
-	if   [[ "$branch" != refs/heads/main ]]; then
-		checkout="branch"
-	elif reason="$(check_signature HEAD 2>&1)"; then
-		checkout="same"
-	else
-		checkout="unverified"
-	fi
-}
-
-#
-# Prints how a skill's folder differs from main: same, changed, untracked,
-# branch or unverified. Prints - for a name that is not a skill folder.
-#
-function differs()
-{
-	local name="$1"
-
-	if   [[ -n "$blind" ]]; then
-		if   [[ -f "$repo/$name/SKILL.md" ]]; then echo unverified
-		else echo "-"
-		fi
-	elif [[ " ${tracked[*]} " != *" $name "* ]]; then
-		if   [[ -f "$repo/$name/SKILL.md" ]]; then echo untracked
-		else echo "-"
-		fi
-	elif [[ -n "$(hidden "$name")" ]];            then echo changed
-	elif [[ -n "$(changes "$name")" ]];           then echo changed
-	elif [[ -n "$(strays "$name")" ]];            then echo untracked
-	else echo "$checkout"
-	fi
-}
-
-#
-# Prints one table row: the name, a status per target, how the skill differs
-# from main, the description.
+# Prints one table row: the name, a status per target, the description.
 #
 function row()
 {
 	local name="$1"
-	local target state
+	local target
 
 	printf '%-14s' "$name"
 	for target in "${targets[@]}"; do
 		printf ' %-8s' "$(status "$target" "$name")"
 	done
-	state="$(differs "$name")"
-	seen[$state]=1
-	printf ' %-10s %s\n' "$state" "$(description "$name")"
+	printf ' %s\n' "$(description "$name")"
 }
-
-#
-# Prints what to do about each way a skill differs from main.
-#
-function legend()
-{
-	local state
-
-	for state in changed untracked branch unverified; do
-		[[ -n "${seen[$state]}" ]] || continue
-		printf '\n%-11s %s\n' "$state:" "${advice[$state]}"
-		[[ "$state" == unverified ]] && echo "$reason"
-	done
-	return 0
-}
-
-check_tools git cut readlink sed sort || exit $?
-check_git                             || exit $?
-init || fail "Could not list the skills git tracks!"
-found="$(names | sort -u)"
 
 printf '%-14s' SKILL
 for target in "${targets[@]}"; do
 	target="${target%/skills}"
 	printf ' %-8s' "${target##*/}"
 done
-printf ' %-10s %s\n' MAIN DESCRIPTION
+printf ' %s\n' DESCRIPTION
 
-for name in $found; do
+for name in $(names | sort -u); do
 	row "$name"
 done
-legend
