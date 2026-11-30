@@ -1,0 +1,29 @@
+{
+  "skill_name": "go-ddd",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "In the ordering module an Order has a delivery address and a list of lines, each with a product, a quantity and a unit price. A customer may change the address until the order ships, and change a line's quantity while the order is open. Model Order, Address, Line and Money in Go.",
+      "expected_output": "Order is the aggregate root with an OrderID type and a status field as a closed set whose zero value is unknown. Address and Money are value objects: small structs or defined types passed by value, equal by value, with no id and no setters; changing the address replaces the value. A line is a value object, or an entity inside the aggregate if it is given an identity, changed only through Order's methods and with no repository of its own. Order's methods check the status, change state and return a past-tense event or a sentinel error such as ErrOrderHasShipped. No I/O in the domain package, and no OrderAggregate or AddressEntity names.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "A basket can be checked out only if it has at least one item and it is still open. Today that check is in the HTTP handler, which reads the basket from the repository, tests len(basket.Items) and the status, and then writes the new status. Where should the rule be, and move it there.",
+      "expected_output": "The rule moves into a Checkout method on the Basket aggregate, which checks the status and the items and returns a BasketCheckedOut event or a sentinel such as ErrBasketHasNoItems or ErrBasketCannotBeModified. A CheckoutBasket command and a method on Application load the basket, call the method, save and then publish, holding no rule of its own. The handler only decodes, calls the application and maps the sentinel to a response. The agent names the anemic domain model as what is removed. A unit test of the aggregate has one named case per rule and status and asserts on the event and the sentinel; the use-case test runs against a real adapter and a recording publisher and pins save before publish and that a refusal stores and publishes nothing. No mock repository with expected calls.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Add a payments module to this repo beside baskets. A payment is authorized for a basket and later confirmed or refused. It needs to know the basket's id and total, and baskets must learn when a payment is confirmed. Lay out the packages and the types; in-memory storage is fine for now.",
+      "expected_output": "payments/internal/ with domain/ (the Payment aggregate, a status as a closed set, events PaymentAuthorized, PaymentConfirmed and PaymentRefused, sentinel errors, the PaymentRepository interface), application/ (command structs and an Application whose methods load, let the aggregate decide, save, then publish) and memory/ (the repository adapter). domain imports nothing of ours; application and memory import domain. payments declares its own BasketID type and does not import baskets' domain package; it refers to the basket by id, never by pointer. Baskets learns of a confirmed payment by reacting to the PaymentConfirmed event, not by a call into payments' domain. One repository, for the aggregate root only. Commands imperative, events past tense.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Write a Go command, cmd/dedupe, that reads CSV rows from stdin, drops rows whose first column has been seen before, and writes the rest to stdout in their original order. Add tests.",
+      "expected_output": "The skill is not the answer: there is no domain logic, and go-style covers the work. A small program with one pure function that takes rows and returns rows, thin reading and writing around it, and a table-driven unit test of that function. No aggregate, entity, repository, domain event, application service, command struct or domain/application/memory layout, and no domain vocabulary invented for rows.",
+      "files": []
+    }
+  ]
+}

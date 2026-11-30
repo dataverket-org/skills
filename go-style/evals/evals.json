@@ -1,0 +1,29 @@
+{
+  "skill_name": "go-style",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "internal/quota/quota.go has a Check function that reads the tenant's plan from Postgres and then decides whether a request is allowed. Add a burst allowance: a tenant may go 20% over its limit for at most five minutes in any hour. The repo has no CONTRIBUTING file and no linter config.",
+      "expected_output": "The skill is used although style is never mentioned. The burst rule is a function of plain values (limit, usage, times in, allowed or a sentinel out) apart from the Postgres read, which stays a thin caller. The refusal is a package-level sentinel wrapped into an error class with %w and matched with errors.Is. A table-driven unit test with standard testing, each case named for the rule it pins, with no database, no sleeps and time passed in as a value. Assign then check on two lines, early returns, doc comments on exported names. No new interface, package variable holding state or dependency.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Write tests for the Notifier in notify/notifier.go. Send picks a channel from the user's preferences, renders the message and publishes it on NATS. Mock the NATS connection so the tests run fast and assert that Publish is called with the right subject.",
+      "expected_output": "No mock of the NATS connection and no assertion that Publish was called; the agent says why, by the ownership question. The decisions, which channel and what the rendered message is, are moved into functions of plain values if they are tangled with the publish, and unit tested table-driven. The promise that a sent notification arrives is one end-to-end scenario in notifier_e2e_test.go in package notify_test, against an embedded NATS server started per scenario, built by the public constructor, with the result taken from a subscription over a channel with a deadline. No interface is introduced around the connection to make a mock possible.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Add an archive package that uploads finished reports to S3. Start with a Storage interface with Put and Get so we can swap in GCS or a local disk later, and an S3Storage that implements it.",
+      "expected_output": "No Storage interface: there is one implementation, and a later GCS or disk backend is speculative. The package has a concrete type made by a constructor that takes required collaborators as arguments and the rest as options that validate before they assign, with typed methods that wrap errors with what was attempted. The agent says the interface is left out and when it would be added: when a second real implementation exists. No Get without a caller. Sentinels for the errors that leave the package. No mock of S3 in the tests.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "The orders service checks tokens through a Verifier interface with two implementations: oidc.Verifier, which talks to the real identity provider, and devidm.Verifier, which talks to dev-idm. dev-idm is our own small program that the services connect to over HTTP in development and in CI; it speaks a simpler protocol than the provider and rejects expired and unsigned tokens as the provider does. A reviewer says devidm.Verifier is a test double, so Verifier has one real implementation and breaks our rule on interfaces. Is the reviewer right?",
+      "expected_output": "The reviewer is not right. dev-idm runs as a component others connect to and refuses what the real one refuses, so devidm.Verifier counts as a real implementation and the interface has two. The agent states the limit of this: a fake or mock that lives inside a test would not count, and an interface kept only for one would go. It may add that if one client type could talk to both programs there would be a single Go implementation and no interface to keep. It does not propose replacing dev-idm with a test double.",
+      "files": []
+    }
+  ]
+}

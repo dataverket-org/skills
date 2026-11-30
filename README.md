@@ -7,6 +7,8 @@ Skills for coding agents. One folder per skill: `SKILL.md`, and `scripts/`,
 |---|---|
 | [bash-style](bash-style/) | Bash style for scripts committed to a repo, after postmodern's ruby-install and chruby: tabs, `function` blocks, `|| return $?`, bash 5.2, shunit2. |
 | [commit-style](commit-style/) | Commit messages and pull request titles: a type, a scope and a statement of what is true after the commit; a prose body with the reason and what was verified. |
+| [go-ddd](go-ddd/) | Domain-driven design in Go, after the MallBots code of *Event-Driven Architecture in Golang*: which building block to use, module layout, naming, and the tests each block needs. |
+| [go-style](go-style/) | Go code and test style: small packages, decisions apart from I/O, classified errors, unit tests for our own logic only, end-to-end tests for real components only. |
 | [playwright](playwright/) | Browser automation in a persistent container. Screenshots, computed styles, DOM and network checks. |
 | [zmx](zmx/) | Long-lived processes in detached sessions: dev servers, watchers, databases. Start, wait for ready, scan output, kill by project. |
 
@@ -40,7 +42,7 @@ task link     # add missing symlinks, remove stale ones
 
 ## Conventions
 
-- `SKILL.md` under 150 lines. Longer material in `references/`, pointed to from the body.
+- `SKILL.md` under 200 lines, as guidance. Longer material in `references/`, pointed to from the body.
 - Skill scripts: no host dependencies beyond podman or docker. Versions pinned in the script.
 - `bin/` follows [bash-style](bash-style/), in-repo layout. Verify with its
   shellcheck command for `bin/` alone, from the repo root.
