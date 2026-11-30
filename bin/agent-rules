@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 #
-# Lays the safety block, rules/safety.md, into AGENTS.md at the root of a git
-# work tree, between two marker lines, and links CLAUDE.md to AGENTS.md.
+# Lays the safety block, agent-rules/safety.md, into AGENTS.md at the root of
+# a git work tree, between two marker lines, and links CLAUDE.md to AGENTS.md.
 #
 
 # shellcheck source=bin/functions.sh
 source "${0%/*}/functions.sh" || exit $?
 
-source_file="$repo/rules/safety.md"
-open="<!-- BEGIN dataverket-skills rules/safety.md:"
-close="<!-- END dataverket-skills rules/safety.md -->"
+source_file="$repo/agent-rules/safety.md"
+open="<!-- BEGIN dataverket-skills agent-rules/safety.md:"
+close="<!-- END dataverket-skills agent-rules/safety.md -->"
 check=0
 
 #
-# Prints usage information for rules.
+# Prints usage information for agent-rules.
 #
 function usage()
 {
 	cat <<USAGE
-usage: bin/rules [--check] <directory>
+usage: bin/agent-rules [--check] <directory>
 
-Lays rules/safety.md into AGENTS.md at the root of the git work tree that
-holds <directory>, and links CLAUDE.md to AGENTS.md.
+Lays agent-rules/safety.md into AGENTS.md at the root of the git work tree
+that holds <directory>, and links CLAUDE.md to AGENTS.md.
 
 Options:
 
@@ -30,8 +30,8 @@ Options:
 
 Examples:
 
-	$ task rules -- .
-	$ task rules -- --check ../rigg
+	$ task agent-rules -- .
+	$ task agent-rules -- --check ../rigg
 
 USAGE
 }
@@ -86,7 +86,7 @@ if [[ -z "$commit" ||
 	commit=uncommitted
 fi
 text="$(< "$source_file")" || fail "Reading $source_file failed!"
-block="$open laid by task rules from the skills repository at commit"
+block="$open laid by task agent-rules from the skills repository at commit"
 block+=" $commit; not edited in place -->"$'\n'"$text"$'\n'"$close"
 
 # begin and end are the markers' line numbers, 0 when there are none.
