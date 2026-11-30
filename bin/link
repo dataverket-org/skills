@@ -2,7 +2,7 @@
 #
 # Adds missing symlinks, replaces stale ones, removes links to skills that are
 # gone or not tracked by git. Real folders and links to other places are left
-# alone.
+# alone. Links the output style for Claude Code as well.
 #
 
 # shellcheck source=bin/functions.sh
@@ -52,3 +52,5 @@ for target in "${targets[@]}"; do
 	link_skills "$target" || fail "Linking into $target failed!"
 	prune_stale "$target" || fail "Pruning $target failed!"
 done
+
+link_style || fail "Linking the output style into $style_dir failed!"

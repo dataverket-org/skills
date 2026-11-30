@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#
+# Sets up a machine: links the skills and the output style, selects the style
+# in the user settings and adds the board's MCP entry, by running bin/link,
+# bin/settings and bin/mcp in that order. Each says what it did.
+#
+
+# shellcheck source=bin/functions.sh
+source "${0%/*}/functions.sh" || exit $?
+
+#
+# Prints usage information for install.
+#
+function usage()
+{
+	cat <<USAGE
+usage: bin/install
+
+Runs bin/link, bin/settings and bin/mcp, stopping at the first that fails.
+A second run changes nothing. There is no uninstall; see the README.
+
+Options:
+
+	-h, --help	Prints this message
+
+Examples:
+
+	$ task install
+
+USAGE
+}
+
+case "$*" in
+	"")		;;
+	-h|--help)	usage; exit ;;
+	*)
+		echo "install: unrecognized arguments: $*" >&2
+		usage >&2
+		exit 2
+		;;
+esac
+# claude is not a need: bin/mcp says so and adds nothing without it.
+needs git jq || exit 1
+
+# bin/list shows every link, the selection and the entry these steps write.
+before="$("${0%/*}/list" 2>&1)"
+
+for step in link settings mcp; do
+	"${0%/*}/$step" || fail "Step $step failed; install stopped there!"
+done
+
+[[ "$("${0%/*}/list" 2>&1)" == "$before" ]] && log "Nothing changed"
+exit 0

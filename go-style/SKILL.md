@@ -90,7 +90,8 @@ Inside a package, pass an `opts` struct instead.
 
 **Functions.**
 - Read as a list of steps: a one-sentence comment ending in a period, the
-  call, the check. Comments give the reason, not a restatement.
+  call, the check. A comment gives the reason as a fact, in a line or two,
+  with no history.
 - Assign, then check, on two lines. No `if err := f(); err != nil`.
 - Return early. Leave a blank line after a block and before a `return` that
   follows other statements.
@@ -156,6 +157,13 @@ can observe.
 
 **Every assertion must be able to fail.** For a new test, break the line it
 names and watch it fail, then restore the line.
+
+**Every rule that gets a test gets a negative test.** One case shows the rule
+refusing what
+it must refuse, and that nothing came of it.
+
+**A fake is strict.** It refuses what the real thing refuses. A fake that
+accepts more hides the bug.
 
 ## Before finishing
 
