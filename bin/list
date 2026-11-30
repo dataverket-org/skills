@@ -27,18 +27,26 @@ function row()
 
 	printf '%-14s' "$name"
 	for target in "${targets[@]}"; do
-		printf ' %-8s' "$(status "$target" "$name")"
+		printf ' %-9s' "$(status "$target" "$name")"
 	done
 	printf ' %s\n' "$(description "$name")"
 }
 
+skill_names="$(skills)" ||
+	fail "git cannot list the tracked skills in $repo!"
+
 printf '%-14s' SKILL
 for target in "${targets[@]}"; do
 	target="${target%/skills}"
-	printf ' %-8s' "${target##*/}"
+	printf ' %-9s' "${target##*/}"
 done
 printf ' %s\n' DESCRIPTION
 
 for name in $(names | sort -u); do
 	row "$name"
+done
+
+for name in $(untracked); do
+	echo "$name: git does not track its SKILL.md, so task link skips it;" \
+		"git add it to have it linked."
 done
