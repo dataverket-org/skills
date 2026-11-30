@@ -170,8 +170,6 @@ function style_status()
 function link_style()
 {
 	local link="$style_dir/${style##*/}"
-	local old="$style_dir/planboard.md"
-	local note
 
 	if [[ ! -f "$style" ]]; then
 		error "No output style at $style"
@@ -187,14 +185,6 @@ function link_style()
 			;;
 		*)	warn "skip   $link (not our symlink)" ;;
 	esac
-
-	# planboard.md was placed by hand before the style had a repository.
-	if [[ -f "$old" && ! -L "$old" ]]; then
-		note="note   $old is the old hand-placed style and can be"
-		note+=" removed; a checkout whose own settings select"
-		note+=" Planboard keeps it until that key is removed"
-		log "$note"
-	fi
 	return 0
 }
 
