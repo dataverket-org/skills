@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+#
+# Lays the safety block, rules/safety.md, into AGENTS.md at the root of a git
+# work tree, between two marker lines, and links CLAUDE.md to AGENTS.md.
+#
+
+# shellcheck source=bin/functions.sh
+source "${0%/*}/functions.sh" || exit $?
+
+source_file="$repo/rules/safety.md"
+open="<!-- BEGIN dataverket-skills rules/safety.md:"
+close="<!-- END dataverket-skills rules/safety.md -->"
+check=0
+
+#
+# Prints usage information for rules.
+#
+function usage()
+{
+	cat <<USAGE
+usage: bin/rules [--check] <directory>
+
+Lays rules/safety.md into AGENTS.md at the root of the git work tree that
+holds <directory>, and links CLAUDE.md to AGENTS.md.
+
+Options:
+
+	--check		Writes nothing; exits 0 when the block is current
+	-h, --help	Prints this message
+
+Examples:
+
+	$ task rules -- .
+	$ task rules -- --check ../rigg
+
+USAGE
+}
+
+#
+# Writes AGENTS.md with the block in place of the old one, or after the text,
+# through a temporary file in the same directory renamed over it.
+#
+function write_agents()
+{
+	local tmp
+
+	tmp="$(mktemp "$agents.XXXXXX")" || return $?
+	# cp -p keeps the mode of the file there; mktemp's 0600 is made 0644.
+	if   [[ -e "$agents" ]]; then cp -p "$agents" "$tmp"
+	else chmod a+r "$tmp"
+	fi && {
+		if   (( begin )); then sed "$begin,\$d" "$agents"
+		elif [[ -s "$agents" ]]; then
+			cat "$agents"
+			[[ -z "$(tail -c 1 "$agents")" ]] || echo
+			echo
+		fi
+		echo "$block"
+		if (( end )); then tail -n "+$((end + 1))" "$agents"; fi
+	} > "$tmp" && mv -f "$tmp" "$agents" && return
+
+	rm -f "$tmp"
+	return 1
+}
+
+case "$1" in
+	--check)	check=1; shift ;;
+	-h|--help)	usage; exit ;;
+esac
+if [[ $# -ne 1 || "$1" == -* ]]; then
+	usage >&2
+	exit 2
+fi
+if ! root="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)"; then
+	error "$1 is not a directory inside a git work tree"
+	exit 2
+fi
+agents="$root/AGENTS.md"
+claude="$root/CLAUDE.md"
+
+# The commit that last changed the block, so that another commit in the
+# skills repository does not make every laid block read as stale.
+commit="$(git -C "$repo" log -1 --format=%h -- "$source_file" 2>/dev/null)"
+if [[ -z "$commit" ||
+	-n "$(git -C "$repo" status --porcelain -- "$source_file")" ]]; then
+	commit=uncommitted
+fi
+text="$(< "$source_file")" || fail "Reading $source_file failed!"
+block="$open laid by task rules from the skills repository at commit"
+block+=" $commit; not edited in place -->"$'\n'"$text"$'\n'"$close"
+
+# begin and end are the markers' line numbers, 0 when there are none.
+begin=0 end=0 old=""
+if [[ -L "$agents" || ( -e "$agents" && ! -f "$agents" ) ]]; then
+	fail "$agents is a symlink or not a file; left as it is"
+elif [[ -f "$agents" ]]; then
+	opens="$(grep -cF -- "$open" "$agents")"
+	closes="$(grep -cxF -- "$close" "$agents")"
+	if   (( opens > 1 || closes > 1 )); then
+		fail "$agents has a marker more than once; left as it is"
+	elif (( opens != closes )); then
+		fail "$agents has one marker without the other; left as it is"
+	elif (( opens )); then
+		begin="$(grep -nF -- "$open" "$agents")" begin="${begin%%:*}"
+		end="$(grep -nxF -- "$close" "$agents")" end="${end%%:*}"
+		(( begin < end )) ||
+			fail "$agents has the markers in reverse; left as it is"
+		old="$(sed -n "$begin,${end}p" "$agents")"
+	fi
+fi
+[[ "$old" =~ at\ commit\ ([^ ;]*) ]] && old_commit="${BASH_REMATCH[1]}"
+
+if   [[ -L "$claude" && "$(readlink "$claude")" == AGENTS.md ]]; then note=""
+elif [[ -e "$claude" || -L "$claude" ]]; then
+	note="$claude is not a link to AGENTS.md; left as it is"
+else note="$claude is missing"
+fi
+
+if (( check )); then
+	[[ -n "$note" ]] && log "note   $note"
+	if   [[ "$old" == "$block" ]]; then log "Current: $agents at $commit"
+	elif [[ -z "$old" ]]; then log "Missing: $agents has no block"
+	elif [[ "${old#*$'\n'}" == "${block#*$'\n'}" ]]; then
+		log "Stale: $agents has commit $old_commit, not $commit"
+	else log "Differs: $agents has other text, from commit $old_commit"
+	fi
+	[[ "$old" == "$block" ]]
+	exit $?
+fi
+
+if [[ "$old" == "$block" ]]; then
+	log "No change: $agents holds the current block"
+else
+	write_agents || fail "Writing $agents failed!"
+	if   (( begin )); then log "replace block in $agents (commit $commit)"
+	else log "add    block to $agents (commit $commit)"
+	fi
+	written=1
+fi
+
+if   [[ "$note" == *" is missing" ]]; then
+	ln -s AGENTS.md "$claude" || fail "Linking $claude failed!"
+	log "link   $claude -> AGENTS.md"
+	written=1
+elif [[ -n "$note" ]]; then warn "$note"
+fi
+[[ -z "$written" ]] ||
+	log "The result is committed by whoever ran the task, on a branch."

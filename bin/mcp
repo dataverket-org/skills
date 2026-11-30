@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+#
+# Adds the board's MCP entry, mcp/planboard.json, at user scope with Claude
+# Code's own command. An entry of the same name that differs is left alone.
+#
+
+# shellcheck source=bin/functions.sh
+source "${0%/*}/functions.sh" || exit $?
+
+name="planboard"
+entry="$repo/mcp/$name.json"
+# Claude Code 2.1.326 keeps user-scope entries in .mcpServers of this file.
+config="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
+check=0
+
+#
+# Prints usage information for mcp.
+#
+function usage()
+{
+	cat <<USAGE
+usage: bin/mcp [--check]
+
+Adds the $name entry in $entry at user scope.
+
+Options:
+
+	--check		Writes nothing; exits 1 when it is not there
+	-h, --help	Prints this message
+
+Examples:
+
+	$ task mcp
+	$ task mcp -- --check
+
+USAGE
+}
+
+case "$*" in
+	"")		;;
+	--check)	check=1 ;;
+	-h|--help)	usage; exit ;;
+	*)
+		echo "mcp: unrecognized arguments: $*" >&2
+		usage >&2
+		exit 2
+		;;
+esac
+
+if ! command -v claude >/dev/null; then
+	log "claude is not in PATH; nothing done"
+	exit "$check"
+fi
+needs jq || exit 1
+
+new="$(jq -cS . "$entry")" || fail "Reading $entry failed!"
+old=null
+if [[ -e "$config" ]]; then
+	old="$(jq -cS --arg n "$name" '.mcpServers[$n]' "$config")" ||
+		fail "$config is not JSON; left as it is"
+fi
+where="$name at user scope in $config"
+differs="$where points at $(jq -r .url <<< "$old"),"
+differs+=" not $(jq -r .url <<< "$new")"
+
+if (( check )); then
+	if   [[ "$old" == "$new" ]]; then log "Present: $where"
+	elif [[ "$old" == null ]]; then log "Missing: $where"
+	else log "Differs: $differs"
+	fi
+	[[ "$old" == "$new" ]]
+	exit $?
+fi
+
+if   [[ "$old" == "$new" ]]; then
+	log "No change: $where is already there"
+elif [[ "$old" != null ]]; then
+	fail "$differs; left as it is"
+else
+	claude mcp add-json --scope user "$name" "$new" >/dev/null ||
+		fail "claude mcp add-json failed!"
+	log "add    $where"
+	log "The first session asks for a login to the board."
+fi

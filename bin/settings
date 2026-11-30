@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+#
+# Selects the dataverket output style in the user settings of Claude Code:
+# sets outputStyle and keeps every other key in the file as it is.
+#
+
+# shellcheck source=bin/functions.sh
+source "${0%/*}/functions.sh" || exit $?
+
+# The name in output-styles/dataverket.md; Claude Code matches it exactly.
+value="dataverket"
+settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+check=0
+
+#
+# Prints usage information for settings.
+#
+function usage()
+{
+	cat <<USAGE
+usage: bin/settings [--check]
+
+Sets outputStyle to "$value" in $settings.
+
+Options:
+
+	--check		Writes nothing; exits 1 when it is not set
+	-h, --help	Prints this message
+
+Examples:
+
+	$ task settings
+	$ task settings -- --check
+
+USAGE
+}
+
+#
+# Prints outputStyle as JSON, null when it or the file is missing. Fails,
+# saying why, on a symlink or a file that is not one JSON object.
+#
+function current_style()
+{
+	if [[ -L "$settings" ]]; then
+		error "$settings is a symlink; left as it is"
+		return 1
+	fi
+	[[ -e "$settings" ]] || { echo null; return; }
+
+	if ! jq -es 'length == 1 and (.[0] | type == "object")' \
+		"$settings" >/dev/null 2>&1; then
+		error "$settings is not one JSON object; left as it is"
+		return 1
+	fi
+	jq -c '.outputStyle' "$settings"
+}
+
+#
+# Writes the settings with outputStyle set, through a temporary file in the
+# same directory renamed over them.
+#
+function write_settings()
+{
+	local tmp
+
+	mkdir -p "${settings%/*}" || return $?
+	tmp="$(mktemp "$settings.XXXXXX")" || return $?
+
+	# cp -p keeps the mode of the file there; a new file has mktemp's 0600.
+	if   [[ -e "$settings" ]]; then
+		cp -p "$settings" "$tmp" &&
+			jq --arg v "$value" ".outputStyle = \$v" \
+				"$settings" > "$tmp"
+	else jq -n --arg v "$value" "{outputStyle: \$v}" > "$tmp"
+	fi && mv -f "$tmp" "$settings" && return
+
+	rm -f "$tmp"
+	return 1
+}
+
+case "$*" in
+	"")		;;
+	--check)	check=1 ;;
+	-h|--help)	usage; exit ;;
+	*)
+		echo "settings: unrecognized arguments: $*" >&2
+		usage >&2
+		exit 2
+		;;
+esac
+needs jq || exit 1
+
+old="$(current_style)" || exit 1
+want="\"$value\""
+
+if (( check )); then
+	if   [[ "$old" == "$want" ]]; then log "Selected: $want in $settings"
+	elif [[ "$old" == null ]]; then log "Not selected: $settings has none"
+	else log "Not selected: $settings has $old, not $want"
+	fi
+	[[ "$old" == "$want" ]]
+	exit $?
+fi
+
+if [[ "$old" == "$want" ]]; then
+	log "No change: outputStyle is already $want in $settings"
+	exit 0
+fi
+
+write_settings || fail "Writing $settings failed!"
+if   [[ "$old" == null ]]; then log "set outputStyle = $want in $settings"
+else log "replace outputStyle = $want (was $old) in $settings"
+fi
+log "The style takes effect in a new session."

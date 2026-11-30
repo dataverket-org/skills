@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
 # Adds missing symlinks, replaces stale ones, removes links to skills that are
-# gone. Real folders and links to other places are left alone.
+# gone or not tracked by git. Real folders and links to other places are left
+# alone. Links the output style for Claude Code as well.
 #
 
 # shellcheck source=bin/functions.sh
 source "${0%/*}/functions.sh" || exit $?
 
 #
-# Links every repo skill into a target folder.
+# Links every tracked skill into a target folder.
 #
 function link_skills()
 {
@@ -16,7 +17,7 @@ function link_skills()
 	local name
 
 	mkdir -p "$target" || return $?
-	for name in $(skills); do
+	for name in $skill_names; do
 		case "$(status "$target" "$name")" in
 			ok)	;;
 			missing|stale)
@@ -29,7 +30,7 @@ function link_skills()
 }
 
 #
-# Removes symlinks into the repo whose skill is gone.
+# Removes symlinks into the repo whose skill is gone or untracked.
 #
 function prune_stale()
 {
@@ -43,7 +44,13 @@ function prune_stale()
 	done
 }
 
+# An empty list would make every link into the repo stale.
+load_skills ||
+	fail "git lists no tracked skill in $repo: nothing linked or removed!"
+
 for target in "${targets[@]}"; do
 	link_skills "$target" || fail "Linking into $target failed!"
 	prune_stale "$target" || fail "Pruning $target failed!"
 done
+
+link_style || fail "Linking the output style into $style_dir failed!"
