@@ -25,7 +25,7 @@ from their own skill folders.
 ```sh
 git clone ssh://git@git.dataverket.org/dataverket/skills.git
 cd skills
-task link     # first run: symlink every skill into both folders
+task link     # first run: symlink every tracked skill into both folders
 ```
 
 Afterwards:
@@ -37,8 +37,9 @@ task update   # git pull, then link
 task link     # add missing symlinks, remove stale ones
 ```
 
-`task link` leaves real folders and symlinks to other places alone. Needs
-[Task](https://taskfile.dev).
+`task link` links the skills git tracks: `git add` a new skill's folder and
+it is linked, committed or not. It leaves real folders and symlinks to other
+places alone. Needs [Task](https://taskfile.dev).
 
 ## Conventions
 
