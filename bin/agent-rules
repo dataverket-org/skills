@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 #
-# Lays the safety block, agent-rules/safety.md, into AGENTS.md at the root of
-# a git work tree, between two marker lines, and links CLAUDE.md to AGENTS.md.
+# Lays the agent rules into AGENTS.md at the root of a git work tree, between
+# two marker lines, and links CLAUDE.md to AGENTS.md. The rules are
+# agent-rules/safety.md, then agent-rules/check.md where there is a bin/check.
 #
 
 # shellcheck source=bin/functions.sh
 source "${0%/*}/functions.sh" || exit $?
 
-source_file="$repo/agent-rules/safety.md"
-open="<!-- BEGIN dataverket-skills agent-rules/safety.md:"
-close="<!-- END dataverket-skills agent-rules/safety.md -->"
+rules="$repo/agent-rules"
+open="<!-- BEGIN dataverket-skills agent-rules:"
+close="<!-- END dataverket-skills agent-rules -->"
 check=0
 
 #
@@ -20,8 +21,9 @@ function usage()
 	cat <<USAGE
 usage: bin/agent-rules [--check] <directory>
 
-Lays agent-rules/safety.md into AGENTS.md at the root of the git work tree
-that holds <directory>, and links CLAUDE.md to AGENTS.md.
+Lays agent-rules/safety.md, and agent-rules/check.md where there is a
+bin/check, into AGENTS.md at the root of the git work tree that holds
+<directory>, and links CLAUDE.md to AGENTS.md.
 
 Options:
 
@@ -80,12 +82,16 @@ claude="$root/CLAUDE.md"
 
 # The commit that last changed the block, so that another commit in the
 # skills repository does not make every laid block read as stale.
-commit="$(git -C "$repo" log -1 --format=%h -- "$source_file" 2>/dev/null)"
+commit="$(git -C "$repo" log -1 --format=%h -- "$rules" 2>/dev/null)"
 if [[ -z "$commit" ||
-	-n "$(git -C "$repo" status --porcelain -- "$source_file")" ]]; then
+	-n "$(git -C "$repo" status --porcelain -- "$rules")" ]]; then
 	commit=uncommitted
 fi
-text="$(< "$source_file")" || fail "Reading $source_file failed!"
+text="$(< "$rules/safety.md")" || fail "Reading $rules/safety.md failed!"
+if [[ -f "$root/bin/check" ]]; then
+	text+=$'\n\n'"$(< "$rules/check.md")" ||
+		fail "Reading $rules/check.md failed!"
+fi
 block="$open laid by task agent-rules from the skills repository at commit"
 block+=" $commit; not edited in place -->"$'\n'"$text"$'\n'"$close"
 
