@@ -175,7 +175,8 @@ accepts more hides the bug.
 
 ## Before finishing
 
-- `gofmt`, `go vet` and `go test -race ./...` pass.
+- `bin/check` prints `ok`, where the repository has it; where it has none,
+  `gofmt`, `go vet` and `go test -race ./...` pass.
 - No new interface, package variable or dependency without a stated reason.
 - Each new decision is in a function without I/O, and was first tried as a type.
 - Each new unit test answers the ownership question; each new promise has one

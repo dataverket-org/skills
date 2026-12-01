@@ -3,7 +3,8 @@
 Skills for coding agents. One folder per skill: `SKILL.md`, and `scripts/`,
 `references/`, `evals/` where the skill needs them. `output-styles/` holds the
 output style for Claude Code, `mcp/` the board's MCP entry, `agent-rules/`
-the safety block of every repository's `AGENTS.md`.
+the agent rules of every repository's `AGENTS.md`: the safety block, and the
+check rules where the repository has `bin/check`.
 
 | Skill | What it does |
 |---|---|
@@ -47,8 +48,7 @@ There is no uninstall. By hand: `rm` the links into this clone in
 `~/.claude/skills`, `~/.agents/skills` and `~/.claude/output-styles`;
 delete the `outputStyle` key from `~/.claude/settings.json`;
 `claude mcp remove --scope user planboard`. The tools a machine installs
-beyond these will be listed in the `tools` repository, which does not exist
-yet.
+beyond these are listed in the `tools` repository's Brewfile.
 
 | Task | Does |
 |---|---|
@@ -58,7 +58,7 @@ yet.
 | `task update` | `git pull`, then `task link`. |
 | `task settings` | Selects the style. `task settings -- --check` writes nothing. |
 | `task mcp` | Adds the board's entry. `task mcp -- --check` writes nothing. |
-| `task agent-rules -- <directory>` | Lays the safety block. `task agent-rules -- --check <directory>` writes nothing. |
+| `task agent-rules -- <directory>` | Lays the agent rules: the safety block, and the check rules where the repository has `bin/check`. `task agent-rules -- --check <directory>` writes nothing. |
 
 ### Settings
 
@@ -73,12 +73,13 @@ An entry of that name that differs is reported and not replaced.
 
 ### Agent rules
 
-`task agent-rules -- <directory>` lays the safety block,
-`agent-rules/safety.md`, into `AGENTS.md` at the root of the git repository
-that holds `<directory>`, between two marker comments. A later run replaces
-only the block, which is not edited by hand. A missing `CLAUDE.md` is made a
-link to `AGENTS.md`. The `--check` form also says from which commit the
-block is.
+`task agent-rules -- <directory>` lays the agent rules into `AGENTS.md` at
+the root of the git repository that holds `<directory>`, between two marker
+comments: the safety block, `agent-rules/safety.md`, and the check rules,
+`agent-rules/check.md`, where the repository has `bin/check`. A later run
+replaces only the block, which is not edited by hand. A missing `CLAUDE.md`
+is made a link to `AGENTS.md`. The `--check` form also says from which
+commit the block is.
 
 ## Conventions
 
