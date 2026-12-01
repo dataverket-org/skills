@@ -20,7 +20,7 @@ repositories, module layout) use the `go-ddd` skill.
 | A unit test | `examples/depot/depot_test.go` |
 | An end-to-end test | `examples/depot/depot_e2e_test.go` |
 
-Check the examples still pass with `cd examples && go test -race ./...`.
+Check the examples still pass with `cd examples && go test -race -tags e2e ./...`.
 
 If the repository already has a convention that conflicts with a rule here,
 follow the repository and say so.
@@ -50,7 +50,8 @@ follow the repository and say so.
    counts as a real implementation; a double that lives inside a test
    does not.
 4. Keep state in a value someone constructed and can stop, never in package
-   variables.
+   variables. At package level only a sentinel error, a compiled pattern or
+   an interface check.
 5. Standard library first.
 6. Nothing speculative: no option without a caller, no layer with one user.
 7. Delete dead code; do not disable it.
@@ -65,6 +66,9 @@ follow the repository and say so.
 - **Remote calls are typed methods of one shape**: call, wrap the error with
   what was attempted, return. Callers never build a subject or payload.
 - **Policy is a table** next to its default (`errorCodes`), not scattered `if`s.
+  The table is a function with a `switch`, or a function that returns it, not
+  a package variable: Go has no map or slice that cannot be written, so a
+  linter cannot tell a table that is only read from state.
 - When implementing a wire protocol ourselves, use three files that each know
   only the one below: `wire.go` (framing, ids, deadlines), `session.go`
   (is the peer alive), `commands.go` (typed methods).
@@ -111,7 +115,9 @@ Before writing a check or a test for a rule, ask whether a type can make the
 mistake fail to build.
 
 - One type per kind of id: `type BasketID string`.
-- A closed set is a typed constant set whose zero value is "unknown".
+- A closed set is a typed constant set whose zero value is "unknown". A
+  `switch` over one names each member, the unknown one included; a `default`
+  branch does not stand in for a missing member.
 - Payloads we define are structs, not `map[string]any`.
 - State reached inside one flow can be its own type with one constructor.
   State known only at run time is a field, checked in one place and unit
@@ -146,9 +152,11 @@ has real dependencies (an embedded server, a real socket, `t.TempDir()`),
 is driven only through what users have, and is judged only on what a user
 can observe.
 - Put them in `*_e2e_test.go` in `package x_test`, so the compiler keeps
-  them on the exported API.
+  them on the exported API. Each file starts with `//go:build e2e`, so they
+  run only with `-tags e2e`.
 - One scenario per promise. Do not replay the unit table.
-- One table entry per deployment we claim to support; scenarios run in each.
+- One table entry per deployment we claim to support, declared in the test;
+  scenarios run in each.
 - Each scenario starts its own server, so nothing an earlier one left
   behind can answer for it.
 - Do not walk a dependency's feature matrix. One case proves our wiring.

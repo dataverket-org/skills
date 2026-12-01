@@ -39,14 +39,20 @@ type Reply struct {
 	Message string `json:"message,omitempty"`
 }
 
-// errorCodes is how an error class crosses the wire. Policy is a table:
-// a new class is one line, and both directions read the same rows.
-var errorCodes = []struct {
+// errorCode pairs a code on the wire with the error class it stands for.
+type errorCode struct {
 	code  string
 	class error
-}{
-	{"bad_request", ErrBadRequest},
-	{"not_found", ErrNotFound},
+}
+
+// errorCodes is how an error class crosses the wire. Policy is a table:
+// a new class is one line, and both directions read the same rows. It is a
+// function, so nothing can write to it.
+func errorCodes() []errorCode {
+	return []errorCode{
+		{"bad_request", ErrBadRequest},
+		{"not_found", ErrNotFound},
+	}
 }
 
 // Depot holds its options, its lists and the subscriptions it created.
@@ -167,7 +173,7 @@ func (d *Depot) cancel(data []byte) (Reply, error) {
 // errorReply decides what a client is told about an error. Known classes
 // keep their message. Anything else is internal and its text stays here.
 func errorReply(err error) Reply {
-	for _, row := range errorCodes {
+	for _, row := range errorCodes() {
 		if errors.Is(err, row.class) {
 			return Reply{Code: row.code, Message: err.Error()}
 		}
@@ -182,7 +188,7 @@ func replyError(reply Reply) error {
 		return nil
 	}
 
-	for _, row := range errorCodes {
+	for _, row := range errorCodes() {
 		if reply.Code == row.code {
 			return fmt.Errorf("%w: %s", row.class, reply.Message)
 		}

@@ -1,6 +1,6 @@
 module mallbots
 
-go 1.26.0
+go 1.27.4
 
 require (
 	github.com/nats-io/nats-server/v2 v2.15.3

@@ -2,8 +2,8 @@
 
 Skills for coding agents. One folder per skill: `SKILL.md`, and `scripts/`,
 `references/`, `evals/` where the skill needs them. `output-styles/` holds the
-output style for Claude Code, `mcp/` the board's MCP entry, `rules/` the
-safety block of every repository's `AGENTS.md`.
+output style for Claude Code, `mcp/` the board's MCP entry, `agent-rules/`
+the safety block of every repository's `AGENTS.md`.
 
 | Skill | What it does |
 |---|---|
@@ -39,9 +39,9 @@ On a new machine, in this order:
    scope. It says what it did and left alone, and stops at the first step
    that fails. A second run changes nothing and says so.
 4. The first Claude Code session asks for a login to the board.
-5. For a repository: `task rules -- ../myrepo` in the clone, or
-   `task -d path/to/skills rules -- .` in the repository. Commit the result
-   there, on a branch.
+5. For a repository: `task agent-rules -- ../myrepo` in the clone, or
+   `task -d path/to/skills agent-rules -- .` in the repository. Commit the
+   result there, on a branch.
 
 There is no uninstall. By hand: `rm` the links into this clone in
 `~/.claude/skills`, `~/.agents/skills` and `~/.claude/output-styles`;
@@ -58,7 +58,7 @@ yet.
 | `task update` | `git pull`, then `task link`. |
 | `task settings` | Selects the style. `task settings -- --check` writes nothing. |
 | `task mcp` | Adds the board's entry. `task mcp -- --check` writes nothing. |
-| `task rules -- <directory>` | Lays the safety block. `task rules -- --check <directory>` writes nothing. |
+| `task agent-rules -- <directory>` | Lays the safety block. `task agent-rules -- --check <directory>` writes nothing. |
 
 ### Settings
 
@@ -71,13 +71,14 @@ effect in a new session. A checkout whose own `.claude/settings.local.json` or
 `task mcp` adds `mcp/planboard.json` with `claude mcp add-json --scope user`.
 An entry of that name that differs is reported and not replaced.
 
-### Rules
+### Agent rules
 
-`task rules -- <directory>` lays the safety block, `rules/safety.md`, into
-`AGENTS.md` at the root of the git repository that holds `<directory>`, between
-two marker comments. A later run replaces only the block, which is not edited
-by hand. A missing `CLAUDE.md` is made a link to `AGENTS.md`. The `--check`
-form also says from which commit the block is.
+`task agent-rules -- <directory>` lays the safety block,
+`agent-rules/safety.md`, into `AGENTS.md` at the root of the git repository
+that holds `<directory>`, between two marker comments. A later run replaces
+only the block, which is not edited by hand. A missing `CLAUDE.md` is made a
+link to `AGENTS.md`. The `--check` form also says from which commit the
+block is.
 
 ## Conventions
 
