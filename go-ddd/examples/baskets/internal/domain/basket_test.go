@@ -29,12 +29,16 @@ func openBasket(t *testing.T, items ...Item) *Basket {
 	return b
 }
 
-var wizard = Item{StoreID: "store-1", ProductID: "wizard", ProductPrice: 999, Quantity: 2}
+// wizard is the item most tests put in a basket. It is a function, so no
+// test can change it for another.
+func wizard() Item {
+	return Item{StoreID: "store-1", ProductID: "wizard", ProductPrice: 999, Quantity: 2}
+}
 
 func TestBasketRulesByStatus(t *testing.T) {
 	steps := map[string]func(*Basket) error{
 		"start":    func(b *Basket) error { _, err := b.Start("customer-2"); return err },
-		"add":      func(b *Basket) error { return b.AddItem(wizard) },
+		"add":      func(b *Basket) error { return b.AddItem(wizard()) },
 		"remove":   func(b *Basket) error { return b.RemoveItem("wizard", 1) },
 		"checkout": func(b *Basket) error { _, err := b.Checkout("payment-1"); return err },
 		"cancel":   func(b *Basket) error { _, err := b.Cancel(); return err },
@@ -57,7 +61,7 @@ func TestBasketRulesByStatus(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			b := openBasket(t, wizard)
+			b := openBasket(t, wizard())
 			b.Status = tc.status
 
 			err := steps[tc.step](b)
@@ -69,10 +73,10 @@ func TestBasketRulesByStatus(t *testing.T) {
 }
 
 func TestBasketQuantities(t *testing.T) {
-	b := openBasket(t, wizard)
+	b := openBasket(t, wizard())
 
 	// Adding the same product again raises its quantity.
-	err := b.AddItem(wizard)
+	err := b.AddItem(wizard())
 	if err != nil || b.Items["wizard"].Quantity != 4 {
 		t.Fatalf("want quantity 4, got %d (%v)", b.Items["wizard"].Quantity, err)
 	}
@@ -104,18 +108,18 @@ func TestBasketCheckout(t *testing.T) {
 	}
 
 	// A payment is required.
-	_, err = openBasket(t, wizard).Checkout("")
+	_, err = openBasket(t, wizard()).Checkout("")
 	if !errors.Is(err, ErrPaymentIDCannotBeBlank) {
 		t.Fatalf("want ErrPaymentIDCannotBeBlank, got %v", err)
 	}
 
 	// The event carries what ordering needs to build the order.
-	event, err := openBasket(t, wizard).Checkout("payment-1")
+	event, err := openBasket(t, wizard()).Checkout("payment-1")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if event.CustomerID != "customer-1" || event.PaymentID != "payment-1" || len(event.Items) != 1 || event.Items[0] != wizard {
+	if event.CustomerID != "customer-1" || event.PaymentID != "payment-1" || len(event.Items) != 1 || event.Items[0] != wizard() {
 		t.Fatalf("unexpected event: %+v", event)
 	}
 }

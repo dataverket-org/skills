@@ -8,4 +8,4 @@ tasks:
   update:  { desc: "git pull, then link",                         cmds: [git pull --ff-only, bin/link] }
   settings: { desc: "Select the dataverket output style in the user settings (task settings -- --check)", cmds: ["bin/settings {{.CLI_ARGS}}"] }
   mcp:     { desc: "Add the planboard MCP entry at user scope (task mcp -- --check)", cmds: ["bin/mcp {{.CLI_ARGS}}"] }
-  rules:   { desc: "Lay the safety block into AGENTS.md (here: task rules -- ../repo; in a repo: task -d <clone> rules -- .)", dir: "{{.USER_WORKING_DIR}}", cmds: ["\"{{.TASKFILE_DIR}}/bin/rules\" {{.CLI_ARGS}}"] }
+  agent-rules: { desc: "Lay the safety block into AGENTS.md (here: task agent-rules -- ../repo; in a repo: task -d <clone> agent-rules -- .)", dir: "{{.USER_WORKING_DIR}}", cmds: ["\"{{.TASKFILE_DIR}}/bin/agent-rules\" {{.CLI_ARGS}}"] }

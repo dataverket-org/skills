@@ -1,3 +1,5 @@
+//go:build e2e
+
 package depot_test
 
 import (
@@ -27,12 +29,12 @@ type env struct {
 	client []nats.Option
 }
 
-var envs = []env{
-	{name: "open"},
-	{name: "token", server: server.Options{Authorization: "s3cret"}, client: []nats.Option{nats.Token("s3cret")}},
-}
-
 func TestE2E(t *testing.T) {
+	envs := []env{
+		{name: "open"},
+		{name: "token", server: server.Options{Authorization: "s3cret"}, client: []nats.Option{nats.Token("s3cret")}},
+	}
+
 	scenarios := []struct {
 		promise string
 		run     func(t *testing.T, url string, e env)

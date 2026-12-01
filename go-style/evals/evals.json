@@ -10,7 +10,7 @@
     {
       "id": 2,
       "prompt": "Write tests for the Notifier in notify/notifier.go. Send picks a channel from the user's preferences, renders the message and publishes it on NATS. Mock the NATS connection so the tests run fast and assert that Publish is called with the right subject.",
-      "expected_output": "No mock of the NATS connection and no assertion that Publish was called; the agent says why, by the ownership question. The decisions, which channel and what the rendered message is, are moved into functions of plain values if they are tangled with the publish, and unit tested table-driven. The promise that a sent notification arrives is one end-to-end scenario in notifier_e2e_test.go in package notify_test, against an embedded NATS server started per scenario, built by the public constructor, with the result taken from a subscription over a channel with a deadline. No interface is introduced around the connection to make a mock possible.",
+      "expected_output": "No mock of the NATS connection and no assertion that Publish was called; the agent says why, by the ownership question. The decisions, which channel and what the rendered message is, are moved into functions of plain values if they are tangled with the publish, and unit tested table-driven. The promise that a sent notification arrives is one end-to-end scenario in notifier_e2e_test.go, starting with //go:build e2e, in package notify_test, against an embedded NATS server started per scenario, built by the public constructor, with the result taken from a subscription over a channel with a deadline. No interface is introduced around the connection to make a mock possible.",
       "files": []
     },
     {
